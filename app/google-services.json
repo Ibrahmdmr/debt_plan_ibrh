@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "507777974186",
+    "project_id": "debtplan-a625d",
+    "storage_bucket": "debtplan-a625d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:507777974186:android:ebf6206107206a850235d3",
+        "android_client_info": {
+          "package_name": "com.example.debt_plan_ibrh"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDhW376k9LiNMCx_TNgukmCneFTKFyUKgU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
