@@ -55,8 +55,11 @@ class HomeViewModel : ViewModel() {
                         title = doc.getString("title") ?: "",
                         totalAmount = doc.getDouble("totalAmount") ?: 0.0,
                         monthlyAmount = doc.getDouble("monthlyAmount"),
-                        note = doc.getString("note")
+                        note = doc.getString("note"),
+                        paidAmount = doc.getDouble("paidAmount") ?: 0.0,
+                        createdAt = doc.getLong("createdAt") ?: 0L
                     )
+
                 } ?: emptyList()
 
                 _debts.value = list
@@ -74,8 +77,9 @@ class HomeViewModel : ViewModel() {
         val data = hashMapOf(
             "title" to title,
             "totalAmount" to totalAmount,
-            "monthlyAmount" to (monthlyAmount ?: 0.0),
-            "note" to (note ?: ""),
+            "monthlyAmount" to monthlyAmount,
+            "note" to note,
+            "paidAmount" to 0.0,
             "createdAt" to System.currentTimeMillis()
         )
 
@@ -116,8 +120,11 @@ class HomeViewModel : ViewModel() {
                     title = doc.getString("title") ?: "",
                     totalAmount = doc.getDouble("totalAmount") ?: 0.0,
                     monthlyAmount = doc.getDouble("monthlyAmount"),
-                    note = doc.getString("note")
+                    note = doc.getString("note"),
+                    paidAmount = doc.getDouble("paidAmount") ?: 0.0,
+                    createdAt = doc.getLong("createdAt") ?: 0L
                 )
+
             } else null
         )
     }
@@ -138,4 +145,22 @@ class HomeViewModel : ViewModel() {
             .document(debt.id)
             .update(data as Map<String, Any>)
     }
+
+    fun addPayment(debtId: String, amount: Double) {
+        val uid = auth.currentUser?.uid ?: return
+        if (amount <= 0) return
+
+        val ref = firestore.collection("users")
+            .document(uid)
+            .collection("debts")
+            .document(debtId)
+
+        firestore.runTransaction { tx ->
+            val snap = tx.get(ref)
+            val currentPaid = snap.getDouble("paidAmount") ?: 0.0
+            val newPaid = currentPaid + amount
+            tx.update(ref, "paidAmount", newPaid)
+        }
+    }
+
 }

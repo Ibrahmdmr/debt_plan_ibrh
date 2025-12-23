@@ -38,9 +38,13 @@ fun AppNavHost(navController: NavHostController) {
                 onAddDebtClick = { navController.navigate("addDebt") },
                 onDeleteDebtClick = { debt -> homeViewModel.removeDebt(debt.id) },
                 onDebtClick = { debt ->
-                    navController.navigate("editDebt/${debt.id}")
+
+                },
+                onAddPaymentClick = { debt, amount ->
+                    homeViewModel.addPayment(debt.id, amount)
                 }
             )
+
 
         }
 

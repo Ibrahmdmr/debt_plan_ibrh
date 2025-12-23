@@ -1,20 +1,45 @@
 package com.example.debt_plan_ibrh.ui.home
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.debt_plan_ibrh.model.Debt
@@ -25,14 +50,19 @@ fun HomeScreen(
     debts: List<Debt>,
     onAddDebtClick: () -> Unit,
     onDeleteDebtClick: (Debt) -> Unit,
-    onDebtClick: (Debt) -> Unit
+    onDebtClick: (Debt) -> Unit,
+    onAddPaymentClick: (Debt, Double) -> Unit
 ) {
+    val showDeleteDialog = remember { mutableStateOf(false) }
+    val selectedDebtForDelete = remember { mutableStateOf<Debt?>(null) }
+
+    val showPaymentDialog = remember { mutableStateOf(false) }
+    val selectedDebtForPay = remember { mutableStateOf<Debt?>(null) }
+    val paymentInput = remember { mutableStateOf("") }
+
     val totalDebt = debts.sumOf { it.totalAmount }
     val totalMonthly = debts.sumOf { it.monthlyAmount ?: 0.0 }
     val debtCount = debts.size
-    val showDeleteDialog = remember { mutableStateOf(false) }
-    val selectedDebt = remember { mutableStateOf<Debt?>(null) }
-
 
     Scaffold(
         topBar = {
@@ -58,35 +88,6 @@ fun HomeScreen(
             }
         }
     ) { innerPadding ->
-
-        if (showDeleteDialog.value && selectedDebt.value != null) {
-            AlertDialog(
-                onDismissRequest = {
-                    showDeleteDialog.value = false
-                    selectedDebt.value = null
-                },
-                title = { Text("Borç silinsin mi?") },
-                text = { Text("“${selectedDebt.value!!.title}” borcunu silmek istediğine emin misin?") },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            onDeleteDebtClick(selectedDebt.value!!)
-                            showDeleteDialog.value = false
-                            selectedDebt.value = null
-                        }
-                    ) { Text("Evet, Sil") }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            showDeleteDialog.value = false
-                            selectedDebt.value = null
-                        }
-                    ) { Text("Hayır") }
-                }
-            )
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -116,16 +117,91 @@ fun HomeScreen(
                             debt = debt,
                             onEditClick = { onDebtClick(debt) },
                             onDeleteClick = {
-                                selectedDebt.value = debt
+                                selectedDebtForDelete.value = debt
                                 showDeleteDialog.value = true
+                            },
+                            onPayClick = {
+                                selectedDebtForPay.value = debt
+                                paymentInput.value = ""
+                                showPaymentDialog.value = true
                             }
                         )
-
-
                     }
                 }
             }
         }
+    }
+
+    val debtToDelete = selectedDebtForDelete.value
+    if (showDeleteDialog.value && debtToDelete != null) {
+        AlertDialog(
+            onDismissRequest = {
+                showDeleteDialog.value = false
+                selectedDebtForDelete.value = null
+            },
+            title = { Text("Borç silinsin mi?") },
+            text = { Text("“${debtToDelete.title}” borcunu silmek istediğine emin misin?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteDebtClick(debtToDelete)
+                        showDeleteDialog.value = false
+                        selectedDebtForDelete.value = null
+                    }
+                ) { Text("Evet, Sil") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog.value = false
+                        selectedDebtForDelete.value = null
+                    }
+                ) { Text("Hayır") }
+            }
+        )
+    }
+
+    val debtToPay = selectedDebtForPay.value
+    if (showPaymentDialog.value && debtToPay != null) {
+        AlertDialog(
+            onDismissRequest = {
+                showPaymentDialog.value = false
+                selectedDebtForPay.value = null
+            },
+            title = { Text("Ödeme Ekle") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("“${debtToPay.title}” için ödeme tutarını gir:")
+                    OutlinedTextField(
+                        value = paymentInput.value,
+                        onValueChange = { paymentInput.value = it },
+                        label = { Text("Tutar (TL)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val amount = paymentInput.value.toDoubleOrNull()
+                        if (amount != null && amount > 0) {
+                            onAddPaymentClick(debtToPay, amount)
+                            showPaymentDialog.value = false
+                            selectedDebtForPay.value = null
+                        }
+                    }
+                ) { Text("Ekle") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showPaymentDialog.value = false
+                        selectedDebtForPay.value = null
+                    }
+                ) { Text("Vazgeç") }
+            }
+        )
     }
 }
 
@@ -197,8 +273,13 @@ fun EmptyState(
 private fun DebtItem(
     debt: Debt,
     onDeleteClick: () -> Unit,
-    onEditClick: () -> Unit
+    onEditClick: () -> Unit,
+    onPayClick: () -> Unit
 ) {
+    val remaining = (debt.totalAmount - debt.paidAmount).coerceAtLeast(0.0)
+    val progress =
+        if (debt.totalAmount > 0) (debt.paidAmount / debt.totalAmount).toFloat() else 0f
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -211,9 +292,10 @@ private fun DebtItem(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = debt.title,
@@ -230,10 +312,21 @@ private fun DebtItem(
 
                 debt.monthlyAmount?.let {
                     Text(
-                        text = "Aylık Ödeme: ₺${"%.2f".format(it)}",
+                        text = "Aylık: ₺${"%.2f".format(it)}",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+
+                Text(
+                    text = "Kalan: ₺${"%.2f".format(remaining)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium
+                )
+
+                LinearProgressIndicator(
+                    progress = { progress.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 if (!debt.note.isNullOrBlank()) {
                     Text(
@@ -245,9 +338,7 @@ private fun DebtItem(
                 }
             }
 
-            Column(
-                horizontalAlignment = Alignment.End
-            ) {
+            Column(horizontalAlignment = Alignment.End) {
                 IconButton(onClick = onEditClick) {
                     Icon(
                         imageVector = Icons.Default.Edit,
@@ -261,8 +352,16 @@ private fun DebtItem(
                         contentDescription = "Sil"
                     )
                 }
-            }
 
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Button(
+                    onClick = onPayClick,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text("Ödeme")
+                }
+            }
         }
     }
 }
