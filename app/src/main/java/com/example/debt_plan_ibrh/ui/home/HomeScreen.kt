@@ -42,6 +42,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.debt_plan_ibrh.extensions.limitToMaxDigits
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
 import com.example.debt_plan_ibrh.model.Debt
 import kotlin.math.roundToInt
 
@@ -126,9 +129,10 @@ fun HomeScreen(
                     OutlinedTextField(
                         value = paymentInput.value,
                         onValueChange = { input ->
-                            paymentInput.value = input.filter { c ->
+                            val filtered = input.filter { c ->
                                 c.isDigit() || c == '.' || c == ','
                             }
+                            paymentInput.value = limitToMaxDigits(filtered, 8)
                         },
                         label = { Text("Tutar") },
                         singleLine = true,
@@ -136,15 +140,28 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         isError = showAmountError,
                         supportingText = {
-                            if (remaining <= 0.0) {
-                                Text("Bu borç zaten kapanmış.")
-                            } else if (showAmountError) {
-                                Text("Ödeme, kalan tutardan fazla olamaz.")
-                            } else {
-                                Text("Maksimum: ₺${"%.2f".format(remaining)}")
+                            val digitCount = paymentInput.value.count { it.isDigit() }
+
+                            when {
+                                remaining <= 0.0 -> {
+                                    Text("Bu borç zaten kapanmış.")
+                                }
+
+                                digitCount >= 8 -> {
+                                    Text("Maksimum 8 hane girilebilir.")
+                                }
+
+                                showAmountError -> {
+                                    Text("Ödeme, kalan tutardan fazla olamaz.")
+                                }
+
+                                else -> {
+                                    Text("Maksimum: ₺${"%.2f".format(remaining)}")
+                                }
                             }
                         }
                     )
+
                 }
             },
             confirmButton = {
@@ -317,12 +334,16 @@ private fun SummaryCard(
 
 @Composable
 private fun DebtCard(
-    debt: Debt, onEdit: () -> Unit, onDelete: () -> Unit, onPayment: () -> Unit
+    debt: Debt,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onPayment: () -> Unit
 ) {
     val remaining = (debt.totalAmount - debt.paidAmount).coerceAtLeast(0.0)
     val isCompleted = remaining <= 0.0
-    val progress = if (debt.totalAmount > 0) (debt.paidAmount / debt.totalAmount).toFloat()
-        .coerceIn(0f, 1f) else 0f
+    val progress = if (debt.totalAmount > 0) {
+        (debt.paidAmount / debt.totalAmount).toFloat().coerceIn(0f, 1f)
+    } else 0f
     val percent = (progress * 100).roundToInt()
 
     Card(
@@ -351,13 +372,22 @@ private fun DebtCard(
                     )
 
                     if (isCompleted) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "KAPANDI",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Spacer(Modifier.height(6.dp))
+                        Card(
+                            shape = RoundedCornerShape(999.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                        ) {
+                            Text(
+                                text = "KAPANDI",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                     }
 
                     Spacer(Modifier.height(4.dp))
@@ -412,15 +442,34 @@ private fun DebtCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 if (!isCompleted) {
-                    TextButton(onClick = onPayment) { Text("Ödeme") }
+                    FilledTonalButton(
+                        onClick = onPayment,
+                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier.height(42.dp),
+                        contentPadding = ButtonDefaults.ContentPadding
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text = "Ödeme Ekle",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 } else {
                     Text(
                         text = "Ödeme Bitti",
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
