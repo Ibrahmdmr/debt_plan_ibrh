@@ -1,6 +1,5 @@
 package com.example.debt_plan_ibrh.ui.home
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,15 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.debt_plan_ibrh.model.Debt
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,94 +58,28 @@ fun HomeScreen(
     val selectedDebtForDelete = remember { mutableStateOf<Debt?>(null) }
 
     val showPaymentDialog = remember { mutableStateOf(false) }
-    val selectedDebtForPay = remember { mutableStateOf<Debt?>(null) }
+    val selectedDebtForPayment = remember { mutableStateOf<Debt?>(null) }
     val paymentInput = remember { mutableStateOf("") }
 
     val totalDebt = debts.sumOf { it.totalAmount }
+    val totalPaid = debts.sumOf { it.paidAmount }
+    val totalRemaining = (totalDebt - totalPaid).coerceAtLeast(0.0)
     val totalMonthly = debts.sumOf { it.monthlyAmount ?: 0.0 }
     val debtCount = debts.size
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Borç Planlayıcı",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAddDebtClick) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Borç Ekle"
-                )
-            }
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            SummaryCard(
-                totalDebt = totalDebt,
-                totalMonthly = totalMonthly,
-                debtCount = debtCount
-            )
-
-            if (debts.isEmpty()) {
-                EmptyState(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = 32.dp)
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(debts, key = { it.id }) { debt ->
-                        DebtItem(
-                            debt = debt,
-                            onEditClick = { onDebtClick(debt) },
-                            onDeleteClick = {
-                                selectedDebtForDelete.value = debt
-                                showDeleteDialog.value = true
-                            },
-                            onPayClick = {
-                                selectedDebtForPay.value = debt
-                                paymentInput.value = ""
-                                showPaymentDialog.value = true
-                            }
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    val debtToDelete = selectedDebtForDelete.value
-    if (showDeleteDialog.value && debtToDelete != null) {
+    if (showDeleteDialog.value && selectedDebtForDelete.value != null) {
+        val d = selectedDebtForDelete.value!!
         AlertDialog(
             onDismissRequest = {
                 showDeleteDialog.value = false
                 selectedDebtForDelete.value = null
             },
             title = { Text("Borç silinsin mi?") },
-            text = { Text("“${debtToDelete.title}” borcunu silmek istediğine emin misin?") },
+            text = { Text("“${d.title}” borcunu silmek istediğine emin misin?") },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        onDeleteDebtClick(debtToDelete)
+                        onDeleteDebtClick(d)
                         showDeleteDialog.value = false
                         selectedDebtForDelete.value = null
                     }
@@ -161,87 +96,219 @@ fun HomeScreen(
         )
     }
 
-    val debtToPay = selectedDebtForPay.value
-    if (showPaymentDialog.value && debtToPay != null) {
+    if (showPaymentDialog.value && selectedDebtForPayment.value != null) {
+        val d = selectedDebtForPayment.value!!
+        val remaining = (d.totalAmount - d.paidAmount).coerceAtLeast(0.0)
+
+        val inputText = paymentInput.value
+        val amount = inputText.replace(",", ".").toDoubleOrNull()
+
+        val isAmountValid = amount != null && amount > 0.0 && amount <= remaining
+        val showAmountError = inputText.isNotBlank() && !isAmountValid
+
         AlertDialog(
             onDismissRequest = {
                 showPaymentDialog.value = false
-                selectedDebtForPay.value = null
+                selectedDebtForPayment.value = null
+                paymentInput.value = ""
             },
             title = { Text("Ödeme Ekle") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("“${debtToPay.title}” için ödeme tutarını gir:")
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(d.title, style = MaterialTheme.typography.titleMedium)
+
+                    Text(
+                        text = "Kalan: ₺${"%.2f".format(remaining)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
                     OutlinedTextField(
                         value = paymentInput.value,
-                        onValueChange = { paymentInput.value = it },
-                        label = { Text("Tutar (TL)") },
+                        onValueChange = { input ->
+                            paymentInput.value = input.filter { c ->
+                                c.isDigit() || c == '.' || c == ','
+                            }
+                        },
+                        label = { Text("Tutar") },
+                        singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true
+                        modifier = Modifier.fillMaxWidth(),
+                        isError = showAmountError,
+                        supportingText = {
+                            if (remaining <= 0.0) {
+                                Text("Bu borç zaten kapanmış.")
+                            } else if (showAmountError) {
+                                Text("Ödeme, kalan tutardan fazla olamaz.")
+                            } else {
+                                Text("Maksimum: ₺${"%.2f".format(remaining)}")
+                            }
+                        }
                     )
                 }
             },
             confirmButton = {
                 TextButton(
+                    enabled = remaining > 0.0 && isAmountValid,
                     onClick = {
-                        val amount = paymentInput.value.toDoubleOrNull()
-                        if (amount != null && amount > 0) {
-                            onAddPaymentClick(debtToPay, amount)
-                            showPaymentDialog.value = false
-                            selectedDebtForPay.value = null
-                        }
+                        onAddPaymentClick(d, amount!!)
+                        showPaymentDialog.value = false
+                        selectedDebtForPayment.value = null
+                        paymentInput.value = ""
                     }
-                ) { Text("Ekle") }
+                ) { Text("Kaydet") }
             },
             dismissButton = {
                 TextButton(
                     onClick = {
                         showPaymentDialog.value = false
-                        selectedDebtForPay.value = null
+                        selectedDebtForPayment.value = null
+                        paymentInput.value = ""
                     }
-                ) { Text("Vazgeç") }
+                ) { Text("İptal") }
             }
         )
+    }
+
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Borç Planlayıcı", style = MaterialTheme.typography.titleLarge) },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onAddDebtClick) {
+                Icon(imageVector = Icons.Default.Add, contentDescription = "Borç Ekle")
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            SummaryCard(
+                totalDebt = totalDebt,
+                totalPaid = totalPaid,
+                totalRemaining = totalRemaining,
+                totalMonthly = totalMonthly,
+                debtCount = debtCount
+            )
+
+            if (debts.isEmpty()) {
+                EmptyState(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 24.dp)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(
+                        top = 16.dp, bottom = 96.dp
+                    )
+                ) {
+                    items(debts, key = { it.id }) { debt ->
+                        DebtCard(
+                            debt = debt,
+                            onEdit = { onDebtClick(debt) },
+                            onDelete = {
+                                selectedDebtForDelete.value = debt
+                                showDeleteDialog.value = true
+                            },
+                            onPayment = {
+                                selectedDebtForPayment.value = debt
+                                paymentInput.value = ""
+                                showPaymentDialog.value = true
+                            }
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-fun SummaryCard(
+private fun SummaryCard(
     totalDebt: Double,
+    totalPaid: Double,
+    totalRemaining: Double,
     totalMonthly: Double,
     debtCount: Int
 ) {
+    val progress = if (totalDebt > 0) (totalPaid / totalDebt).toFloat().coerceIn(0f, 1f) else 0f
+    val percent = (progress * 100).roundToInt()
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        ),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = "Genel Özet",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Genel Özet",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text("$debtCount borç", style = MaterialTheme.typography.bodySmall)
+                }
+                Text(
+                    "%$percent",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
             )
 
-            Text(
-                text = "Toplam Borç: ₺${"%.2f".format(totalDebt)}",
-                style = MaterialTheme.typography.bodyMedium
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("Toplam", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "₺${"%.2f".format(totalDebt)}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Kalan", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "₺${"%.2f".format(totalRemaining)}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
 
             Text(
-                text = "Aylık Ödeme Toplamı: ₺${"%.2f".format(totalMonthly)}",
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Text(
-                text = "Borç Sayısı: $debtCount",
+                "Bu ay hedef: ₺${"%.2f".format(totalMonthly)}",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -249,119 +316,130 @@ fun SummaryCard(
 }
 
 @Composable
-fun EmptyState(
-    modifier: Modifier = Modifier
+private fun DebtCard(
+    debt: Debt, onEdit: () -> Unit, onDelete: () -> Unit, onPayment: () -> Unit
 ) {
+    val remaining = (debt.totalAmount - debt.paidAmount).coerceAtLeast(0.0)
+    val isCompleted = remaining <= 0.0
+    val progress = if (debt.totalAmount > 0) (debt.paidAmount / debt.totalAmount).toFloat()
+        .coerceIn(0f, 1f) else 0f
+    val percent = (progress * 100).roundToInt()
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = debt.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    if (isCompleted) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "KAPANDI",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Toplam: ₺${"%.2f".format(debt.totalAmount)}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    debt.monthlyAmount?.let {
+                        Text(
+                            "Aylık: ₺${"%.2f".format(it)}",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Text(
+                        "Kalan: ₺${"%.2f".format(remaining)}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        "%$percent",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row {
+                        IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
+                            Icon(imageVector = Icons.Default.Edit, contentDescription = "Düzenle")
+                        }
+                        IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
+                            Icon(imageVector = Icons.Default.Delete, contentDescription = "Sil")
+                        }
+                    }
+                }
+            }
+
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+            )
+
+            if (!debt.note.isNullOrBlank()) {
+                Text(
+                    text = debt.note.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                if (!isCompleted) {
+                    TextButton(onClick = onPayment) { Text("Ödeme") }
+                } else {
+                    Text(
+                        text = "Ödeme Bitti",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "Henüz kayıtlı bir borcun yok.",
-            style = MaterialTheme.typography.bodyLarge
-        )
+        Text("Henüz kayıtlı bir borcun yok.", style = MaterialTheme.typography.bodyLarge)
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Sağ alttaki + butonuna basarak ilk borcunu ekleyebilirsin.",
+            "Sağ alttaki + butonuna basarak ilk borcunu ekleyebilirsin.",
             style = MaterialTheme.typography.bodySmall
         )
-    }
-}
-
-@Composable
-private fun DebtItem(
-    debt: Debt,
-    onDeleteClick: () -> Unit,
-    onEditClick: () -> Unit,
-    onPayClick: () -> Unit
-) {
-    val remaining = (debt.totalAmount - debt.paidAmount).coerceAtLeast(0.0)
-    val progress =
-        if (debt.totalAmount > 0) (debt.paidAmount / debt.totalAmount).toFloat() else 0f
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onEditClick() },
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = debt.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Text(
-                    text = "Toplam: ₺${"%.2f".format(debt.totalAmount)}",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                debt.monthlyAmount?.let {
-                    Text(
-                        text = "Aylık: ₺${"%.2f".format(it)}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-
-                Text(
-                    text = "Kalan: ₺${"%.2f".format(remaining)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium
-                )
-
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (!debt.note.isNullOrBlank()) {
-                    Text(
-                        text = debt.note,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onEditClick) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Düzenle"
-                    )
-                }
-
-                IconButton(onClick = onDeleteClick) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Sil"
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Button(
-                    onClick = onPayClick,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Text("Ödeme")
-                }
-            }
-        }
     }
 }

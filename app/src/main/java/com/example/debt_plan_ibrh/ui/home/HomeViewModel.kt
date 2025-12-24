@@ -56,8 +56,7 @@ class HomeViewModel : ViewModel() {
                         totalAmount = doc.getDouble("totalAmount") ?: 0.0,
                         monthlyAmount = doc.getDouble("monthlyAmount"),
                         note = doc.getString("note"),
-                        paidAmount = doc.getDouble("paidAmount") ?: 0.0,
-                        createdAt = doc.getLong("createdAt") ?: 0L
+                        paidAmount = doc.getDouble("paidAmount") ?: 0.0
                     )
 
                 } ?: emptyList()
@@ -122,7 +121,6 @@ class HomeViewModel : ViewModel() {
                     monthlyAmount = doc.getDouble("monthlyAmount"),
                     note = doc.getString("note"),
                     paidAmount = doc.getDouble("paidAmount") ?: 0.0,
-                    createdAt = doc.getLong("createdAt") ?: 0L
                 )
 
             } else null

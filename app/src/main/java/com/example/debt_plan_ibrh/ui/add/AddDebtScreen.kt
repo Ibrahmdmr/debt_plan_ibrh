@@ -20,13 +20,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.debt_plan_ibrh.extensions.filterDecimalInput
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,9 +37,25 @@ fun AddDebtScreen(
     onDebtSaved: (title: String, totalAmount: Double, monthlyAmount: Double?, note: String?) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
-    var totalAmount by remember { mutableStateOf("") }
-    var monthlyAmount by remember { mutableStateOf("") }
+    var totalAmountText by remember { mutableStateOf("") }
+    var monthlyAmountText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+
+    val total = totalAmountText.toDoubleOrNull()
+    val monthly = monthlyAmountText.toDoubleOrNull()
+
+    val step = 100.0
+    val isTitleValid = title.isNotBlank()
+
+    val isTotalValid = total != null && total > 0.0 && abs(total % step) < 0.000001
+    val showTotalError = totalAmountText.isNotBlank() && !isTotalValid
+
+    val isMonthlyValid = monthlyAmountText.isBlank() ||
+            (monthly != null && monthly > 0.0 && total != null && monthly <= total)
+
+    val showMonthlyError = monthlyAmountText.isNotBlank() && !isMonthlyValid
+
+    val isSaveEnabled = isTitleValid && isTotalValid && isMonthlyValid
 
     Scaffold(
         topBar = {
@@ -45,10 +63,7 @@ fun AddDebtScreen(
                 title = { Text("Borç Ekle") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Geri"
-                        )
+                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Geri")
                     }
                 }
             )
@@ -70,25 +85,33 @@ fun AddDebtScreen(
             )
 
             OutlinedTextField(
-                value = totalAmount,
-                onValueChange = { totalAmount = it },
+                value = totalAmountText,
+                onValueChange = { totalAmountText = filterDecimalInput(it) },
                 label = { Text("Toplam Tutar (TL)") },
-                placeholder = { Text("Ör: 50000") },
                 modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number
-                )
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                supportingText = {
+                    if (showTotalError) {
+                        Text("Toplam tutar 100 TL katı olmalı. Ör: 50.000 (50.001 olmaz)")
+                    } else {
+                        Text("Örnek: 50.000")
+                    }
+                },
+                isError = showTotalError
             )
 
             OutlinedTextField(
-                value = monthlyAmount,
-                onValueChange = { monthlyAmount = it },
+                value = monthlyAmountText,
+                onValueChange = { monthlyAmountText = filterDecimalInput(it) },
                 label = { Text("Aylık Hedef Ödeme (TL)") },
-                placeholder = { Text("Ör: 2500 (opsiyonel)") },
                 modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number
-                )
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                supportingText = {
+                    if (showMonthlyError) {
+                        Text("Aylık hedef, toplam tutarı aşamaz ve 0'dan büyük olmalı.")
+                    }
+                },
+                isError = showMonthlyError
             )
 
             OutlinedTextField(
@@ -105,18 +128,20 @@ fun AddDebtScreen(
 
             Button(
                 onClick = {
-                    val total = totalAmount.toDoubleOrNull() ?: 0.0
-                    val monthly = monthlyAmount.toDoubleOrNull()
+                    val safeTotal = total ?: return@Button
 
-                    if (title.isNotBlank() && total > 0.0) {
-                        onDebtSaved(
-                            title,
-                            total,
-                            monthly,
-                            note.ifBlank { null }
-                        )
-                    }
+                    val safeMonthly = monthly?.takeIf { it > 0.0 }
+                    val safeNote = note.trim().ifBlank { null }
+
+                    onDebtSaved(
+                        title.trim(),
+                        safeTotal,
+                        safeMonthly,
+                        safeNote
+                    )
+
                 },
+                enabled = isSaveEnabled,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Kaydet")
