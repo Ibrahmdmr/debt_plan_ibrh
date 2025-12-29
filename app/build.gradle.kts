@@ -77,4 +77,7 @@ dependencies {
     //Firestore + Auth
     implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("com.google.firebase:firebase-auth-ktx")
+
+    //splash
+    implementation("androidx.core:core-splashscreen:1.0.1")
 }
