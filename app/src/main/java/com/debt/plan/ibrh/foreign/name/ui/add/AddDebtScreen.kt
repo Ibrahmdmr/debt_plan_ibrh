@@ -1,4 +1,4 @@
-package com.example.debt_plan_ibrh.ui.add
+package com.debt.plan.ibrh.foreign.name.ui.add
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,8 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.debt_plan_ibrh.extensions.filterDecimalInput
-import com.example.debt_plan_ibrh.extensions.limitToMaxDigits
+import com.debt.plan.ibrh.foreign.name.filterDecimalInput
+import com.debt.plan.ibrh.foreign.name.limitToMaxDigits
 import kotlin.math.abs
 
 private const val MIN_TOTAL = 100.0

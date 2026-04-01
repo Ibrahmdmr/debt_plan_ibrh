@@ -1,4 +1,4 @@
-package com.example.debt_plan_ibrh
+package com.debt.plan.ibrh.foreign.name
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -6,11 +6,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.example.debt_plan_ibrh.ui.add.AddDebtScreen
-import com.example.debt_plan_ibrh.ui.edit.EditDebtScreen
-import com.example.debt_plan_ibrh.ui.home.HomeScreen
-import com.example.debt_plan_ibrh.ui.home.HomeViewModel
-import com.example.debt_plan_ibrh.ui.splash.SplashScreen
+import com.debt.plan.ibrh.foreign.name.ui.add.AddDebtScreen
+import com.debt.plan.ibrh.foreign.name.ui.edit.EditDebtScreen
+import com.debt.plan.ibrh.foreign.name.ui.home.HomeScreen
+import com.debt.plan.ibrh.foreign.name.ui.home.HomeViewModel
+import com.debt.plan.ibrh.foreign.name.ui.splash.SplashScreen
 
 @Composable
 fun AppNavHost(navController: NavHostController) {

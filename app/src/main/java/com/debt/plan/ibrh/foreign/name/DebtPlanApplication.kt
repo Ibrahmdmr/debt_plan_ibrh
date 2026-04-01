@@ -1,4 +1,4 @@
-package com.example.debt_plan_ibrh
+package com.debt.plan.ibrh.foreign.name
 
 import android.app.Application
 import com.google.firebase.firestore.FirebaseFirestore

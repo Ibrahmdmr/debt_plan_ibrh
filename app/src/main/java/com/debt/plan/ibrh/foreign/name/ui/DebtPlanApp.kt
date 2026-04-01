@@ -6,7 +6,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
-import com.example.debt_plan_ibrh.ui.thema.DebtPlanTheme
+import com.debt.plan.ibrh.foreign.name.AppNavHost
+import com.debt.plan.ibrh.foreign.name.ui.thema.DebtPlanTheme
 
 @Composable
 fun DebtPlanApp() {

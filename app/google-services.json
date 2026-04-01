@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:507777974186:android:a2f3a37ff6a0baf10235d3",
+        "android_client_info": {
+          "package_name": "com.debt.plan.ibrh.foreign"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDhW376k9LiNMCx_TNgukmCneFTKFyUKgU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:507777974186:android:ebf6206107206a850235d3",
         "android_client_info": {
           "package_name": "com.example.debt_plan_ibrh"

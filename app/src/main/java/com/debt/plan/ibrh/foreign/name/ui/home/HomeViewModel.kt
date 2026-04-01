@@ -1,7 +1,7 @@
-package com.example.debt_plan_ibrh.ui.home
+package com.debt.plan.ibrh.foreign.name.ui.home
 
 import androidx.lifecycle.ViewModel
-import com.example.debt_plan_ibrh.model.Debt
+import com.debt.plan.ibrh.foreign.name.model.Debt
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query

@@ -1,4 +1,4 @@
-package com.example.debt_plan_ibrh.ui.thema
+package com.debt.plan.ibrh.foreign.name.ui.thema
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme

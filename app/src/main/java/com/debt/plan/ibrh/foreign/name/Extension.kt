@@ -1,4 +1,6 @@
-package com.example.debt_plan_ibrh.extensions
+package com.debt.plan.ibrh.foreign.name
+
+import kotlin.text.iterator
 
 fun filterDecimalInput(input: String): String {
     return input.filterIndexed { index, c ->

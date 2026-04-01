@@ -1,4 +1,4 @@
-package com.example.debt_plan_ibrh.model
+package com.debt.plan.ibrh.foreign.name.model
 
 data class Debt(
     val id: String = "",

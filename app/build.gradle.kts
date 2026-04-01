@@ -6,12 +6,12 @@ plugins {
 }
 
 android {
-    namespace = "com.example.debt_plan_ibrh"
+    namespace = "com.debt.plan.ibrh.foreign"
 
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.debt_plan_ibrh"
+        applicationId = "com.debt.plan.ibrh.foreign"
         minSdk = 24
         targetSdk = 34
         versionCode = 1

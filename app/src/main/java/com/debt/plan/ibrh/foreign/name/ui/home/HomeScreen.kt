@@ -1,4 +1,4 @@
-package com.example.debt_plan_ibrh.ui.home
+package com.debt.plan.ibrh.foreign.name.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,10 +42,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.debt_plan_ibrh.extensions.limitToMaxDigits
+import com.debt.plan.ibrh.foreign.name.limitToMaxDigits
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
-import com.example.debt_plan_ibrh.model.Debt
+import com.debt.plan.ibrh.foreign.name.model.Debt
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)

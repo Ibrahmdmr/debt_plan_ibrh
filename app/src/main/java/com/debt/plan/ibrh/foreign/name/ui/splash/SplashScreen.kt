@@ -1,4 +1,4 @@
-package com.example.debt_plan_ibrh.ui.splash
+package com.debt.plan.ibrh.foreign.name.ui.splash
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.debt_plan_ibrh.R
+import com.debt.plan.ibrh.foreign.R
 import kotlinx.coroutines.delay
 
 @Composable
