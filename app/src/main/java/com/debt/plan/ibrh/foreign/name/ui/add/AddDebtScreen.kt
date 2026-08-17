@@ -1,97 +1,90 @@
 package com.debt.plan.ibrh.foreign.name.ui.add
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.debt.plan.ibrh.foreign.name.filterDecimalInput
-import com.debt.plan.ibrh.foreign.name.limitToMaxDigits
-import kotlin.math.abs
+import androidx.core.content.ContextCompat
+import android.content.pm.PackageManager
+import com.debt.plan.ibrh.foreign.R
+import com.debt.plan.ibrh.foreign.name.model.validateDebtForm
+import com.debt.plan.ibrh.foreign.name.ui.component.AppDimensions
+import com.debt.plan.ibrh.foreign.name.ui.component.AppTopBar
+import com.debt.plan.ibrh.foreign.name.ui.component.DebtFormContent
 
-private const val MIN_TOTAL = 100.0
-private const val MAX_TOTAL = 10_000_000.0
-private const val MIN_MONTHLY = 50.0
-private const val STEP_TOTAL = 100.0
-private const val EPS = 0.000001
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddDebtScreen(
+    isSaving: Boolean,
+    errorMessage: String?,
     onBackClick: () -> Unit,
-    onDebtSaved: (title: String, totalAmount: Double, monthlyAmount: Double?, note: String?) -> Unit
+    onDebtSaved: (
+        title: String,
+        totalAmount: Double,
+        monthlyAmount: Double?,
+        paymentDayOfMonth: Int?,
+        reminderEnabled: Boolean,
+        note: String?
+    ) -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
-    var totalAmountText by remember { mutableStateOf("") }
-    var monthlyAmountText by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    var title by rememberSaveable { mutableStateOf("") }
+    var totalAmountText by rememberSaveable { mutableStateOf("") }
+    var monthlyAmountText by rememberSaveable { mutableStateOf("") }
+    var paymentDayOfMonth by rememberSaveable { mutableStateOf<Int?>(null) }
+    var reminderEnabled by rememberSaveable { mutableStateOf(false) }
+    var note by rememberSaveable { mutableStateOf("") }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        reminderEnabled = granted
+    }
+    val validation = validateDebtForm(
+        title,
+        totalAmountText,
+        monthlyAmountText,
+        note,
+        paymentDayOfMonth = paymentDayOfMonth
+    )
 
-    val total = totalAmountText.toDoubleOrNull()
-    val monthly = monthlyAmountText.toDoubleOrNull()
-
-    val isTitleValid = title.isNotBlank()
-
-    val isTotalInRange = total != null && total in MIN_TOTAL..MAX_TOTAL
-    val isTotalStepValid = total != null && abs(total % STEP_TOTAL) < EPS
-    val isTotalValid = isTotalInRange && isTotalStepValid
-    val showTotalError = totalAmountText.isNotBlank() && !isTotalValid
-
-    val isMonthlyValid = monthlyAmountText.isBlank() || (
-            monthly != null &&
-                    monthly >= MIN_MONTHLY &&
-                    total != null &&
-                    monthly <= total
-            )
-    val showMonthlyError = monthlyAmountText.isNotBlank() && !isMonthlyValid
-
-    val isSaveEnabled = isTitleValid && isTotalValid && isMonthlyValid
+    fun updateReminderPreference(enabled: Boolean) {
+        if (!enabled) {
+            reminderEnabled = false
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            reminderEnabled = true
+        }
+    }
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Borç Ekle") },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Geri",
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
-                )
+            AppTopBar(
+                title = stringResource(R.string.add_debt),
+                onBackClick = onBackClick
             )
         }
     ) { innerPadding ->
@@ -99,119 +92,45 @@ fun AddDebtScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = AppDimensions.ScreenPadding)
                 .verticalScroll(rememberScrollState())
                 .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(AppDimensions.SectionSpacing)
         ) {
             Spacer(Modifier.height(6.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OutlinedTextField(
-                        value = title,
-                        onValueChange = { if (it.length <= 25) title = it },
-                        label = { Text("Borç Adı") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        supportingText = { Text("${title.length}/25") }
-                    )
-
-                    OutlinedTextField(
-                        value = totalAmountText,
-                        onValueChange = { input ->
-                            val filtered = limitToMaxDigits(filterDecimalInput(input), 8)
-                            val value = filtered.toDoubleOrNull()
-                            if (value == null || value <= MAX_TOTAL) {
-                                totalAmountText = filtered
-                            }
-                        },
-                        label = { Text("Toplam Tutar (TL)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        isError = showTotalError,
-                        supportingText = {
-                            when {
-                                totalAmountText.isBlank() ->
-                                    Text("Örnek: 50.000")
-
-                                total == null ->
-                                    Text("Geçerli bir tutar gir.")
-
-                                total < MIN_TOTAL ->
-                                    Text("Minimum: ₺${"%.0f".format(MIN_TOTAL)}")
-
-                                total > MAX_TOTAL ->
-                                    Text("Maksimum: ₺${"%.0f".format(MAX_TOTAL)}")
-
-                                !isTotalStepValid ->
-                                    Text("Toplam tutar 100 TL katı olmalı. (50.001 olmaz)")
-
-                                else ->
-                                    Text("Aralık: ₺${"%.0f".format(MIN_TOTAL)} – ₺${"%.0f".format(MAX_TOTAL)}")
-                            }
-                        }
-                    )
-
-                    OutlinedTextField(
-                        value = monthlyAmountText,
-                        onValueChange = { monthlyAmountText = limitToMaxDigits(filterDecimalInput(it), 8) },
-                        label = { Text("Aylık Hedef Ödeme (TL)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        isError = showMonthlyError,
-                        supportingText = {
-                            if (showMonthlyError) {
-                                val maxText = total?.let { "₺${"%.2f".format(it)}" } ?: "toplam tutar"
-                                Text("Aylık hedef ₺${"%.0f".format(MIN_MONTHLY)} – $maxText arasında olmalı.")
-                            }
-                        }
-                    )
-
-                    OutlinedTextField(
-                        value = note,
-                        onValueChange = { if (it.length <= 75) note = it },
-                        label = { Text("Not (opsiyonel)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 3,
-                        supportingText = { Text("${note.length}/75") }
+            DebtFormContent(
+                title = title,
+                totalAmountText = totalAmountText,
+                monthlyAmountText = monthlyAmountText,
+                note = note,
+                validation = validation,
+                submitText = stringResource(if (isSaving) R.string.saving else R.string.save),
+                isSaving = isSaving,
+                errorMessage = errorMessage,
+                paymentDayOfMonth = paymentDayOfMonth,
+                reminderEnabled = reminderEnabled,
+                onTitleChange = { title = it },
+                onTotalAmountChange = { totalAmountText = it },
+                onMonthlyAmountChange = { monthlyAmountText = it },
+                onPaymentDayChange = {
+                    paymentDayOfMonth = it
+                    if (it == null) reminderEnabled = false
+                },
+                onReminderEnabledChange = { enabled -> updateReminderPreference(enabled) },
+                onNoteChange = { note = it },
+                onSubmit = {
+                    val safeTotal = validation.totalAmount ?: return@DebtFormContent
+                    onDebtSaved(
+                        validation.title,
+                        safeTotal,
+                        validation.monthlyAmount,
+                        paymentDayOfMonth,
+                        reminderEnabled,
+                        validation.note
                     )
                 }
-            }
-
-            Button(
-                onClick = {
-                    val safeTotal = total ?: return@Button
-                    val safeMonthly = monthly?.takeIf { it > 0.0 }
-                    val safeNote = note.trim().take(75).ifBlank { null }
-                    val safeTitle = title.trim().take(25)
-
-                    onDebtSaved(
-                        safeTitle,
-                        safeTotal,
-                        safeMonthly,
-                        safeNote
-                    )
-                },
-                enabled = isSaveEnabled,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) {
-                Text("Kaydet", style = MaterialTheme.typography.titleMedium)
-            }
+            )
 
             Spacer(Modifier.height(18.dp))
         }

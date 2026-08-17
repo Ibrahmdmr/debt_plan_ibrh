@@ -1,8 +1,10 @@
 package com.debt.plan.ibrh.foreign.name
 
 import android.app.Application
+import com.debt.plan.ibrh.foreign.name.reminder.ensurePaymentReminderChannel
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
+import com.google.firebase.firestore.PersistentCacheSettings
 
 class DebtPlanApplication : Application() {
 
@@ -10,9 +12,10 @@ class DebtPlanApplication : Application() {
         super.onCreate()
 
         val settings = FirebaseFirestoreSettings.Builder()
-            .setPersistenceEnabled(true)
+            .setLocalCacheSettings(PersistentCacheSettings.newBuilder().build())
             .build()
 
         FirebaseFirestore.getInstance().firestoreSettings = settings
+        ensurePaymentReminderChannel()
     }
 }

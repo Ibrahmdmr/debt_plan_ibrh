@@ -1,18 +1,4 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <style name="Theme.Debt_plan_ibrh" parent="Theme.Material3.DayNight.NoActionBar">
-
-        <!-- Android 12+ splash arka planı -->
-        <item name="android:windowSplashScreenBackground">@android:color/transparent</item>
-
-        <!-- Android 12+ splash icon -->
-        <item name="android:windowSplashScreenAnimatedIcon">@null</item>
-
-        <!-- Splash süresi -->
-        <item name="android:windowSplashScreenAnimationDuration">0</item>
-
-        <!-- App açılınca direkt bu theme -->
-        <item name="postSplashScreenTheme">@style/Theme.Debt_plan_ibrh</item>
-
     </style>
-
 </resources>

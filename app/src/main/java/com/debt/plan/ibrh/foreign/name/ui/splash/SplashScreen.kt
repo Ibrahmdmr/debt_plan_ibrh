@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.debt.plan.ibrh.foreign.R
@@ -62,7 +63,7 @@ fun SplashScreen(
             Spacer(Modifier.height(18.dp))
 
             Text(
-                text = "Borç Planlayıcı",
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.Bold
@@ -71,7 +72,7 @@ fun SplashScreen(
             Spacer(Modifier.height(6.dp))
 
             Text(
-                text = "Borçlarını düzenle, kafanı rahatlat.",
+                text = stringResource(R.string.app_tagline),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
             )
