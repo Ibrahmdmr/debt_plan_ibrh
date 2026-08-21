@@ -209,6 +209,22 @@ class DebtDomainTest {
     }
 
     @Test
+    fun split_payments_should_close_debt_without_floating_point_residue() {
+        val first = Debt(totalAmount = 10_000.0, paidAmount = 0.0)
+            .applyPaymentOrNull(3_333.0)
+        val second = Debt(totalAmount = 10_000.0, paidAmount = first?.newPaidAmount ?: 0.0)
+            .applyPaymentOrNull(3_333.0)
+        val third = Debt(totalAmount = 10_000.0, paidAmount = second?.newPaidAmount ?: 0.0)
+            .applyPaymentOrNull(3_334.0)
+        val progress = Debt(totalAmount = 10_000.0, paidAmount = third?.newPaidAmount ?: 0.0).progress()
+
+        assertEquals(10_000.0, third?.newPaidAmount ?: -1.0, 0.0)
+        assertEquals(0.0, progress.remaining, 0.0)
+        assertEquals(100, progress.percent)
+        assertTrue(progress.isCompleted)
+    }
+
+    @Test
     fun payment_should_not_exceed_remaining() {
         val result = Debt(totalAmount = 5_000.0, paidAmount = 2_000.0)
             .applyPaymentOrNull(3_000.01)

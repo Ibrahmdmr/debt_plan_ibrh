@@ -1,5 +1,6 @@
 package com.debt.plan.ibrh.foreign.name.reminder
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -122,6 +123,7 @@ fun Context.ensurePaymentReminderChannel() {
     getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
 }
 
+@SuppressLint("MissingPermission")
 fun Context.showPaymentReminderNotification(debtId: String) {
     if (!PaymentReminderScheduler.canPostNotifications(this)) return
 
@@ -139,8 +141,10 @@ fun Context.showPaymentReminderNotification(debtId: String) {
 
     paymentReminderIntent()?.let(builder::setContentIntent)
 
-    NotificationManagerCompat.from(this)
-        .notify(debtId.hashCode(), builder.build())
+    runCatching {
+        NotificationManagerCompat.from(this)
+            .notify(debtId.hashCode(), builder.build())
+    }
 }
 
 private fun Context.paymentReminderIntent(): PendingIntent? {

@@ -14,8 +14,8 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.Timestamp
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -94,7 +94,6 @@ class HomeViewModel(
         debtsListener = firestore.collection("users")
             .document(userId)
             .collection("debts")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     _uiState.value = _uiState.value.copy(
@@ -105,6 +104,10 @@ class HomeViewModel(
                 }
 
                 val list = snapshot?.documents
+                    ?.sortedWith(
+                        compareByDescending<DocumentSnapshot> { it.getCreatedAtMillis() ?: Long.MIN_VALUE }
+                            .thenByDescending { it.id }
+                    )
                     ?.mapNotNull { it.toDebtOrNull() }
                     ?.distinctBy { it.id }
                     .orEmpty()
@@ -241,7 +244,6 @@ class HomeViewModel(
             .collection("debts")
             .document(debtId)
             .collection("payments")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(PaymentHistoryUiState(isLoading = false, hasError = true))
@@ -398,6 +400,14 @@ class HomeViewModel(
     private fun DocumentSnapshot.getNumberAsInt(field: String): Int? {
         val value = get(field) as? Number ?: return null
         return value.toInt()
+    }
+
+    private fun DocumentSnapshot.getCreatedAtMillis(): Long? {
+        return when (val value = get("createdAt")) {
+            is Number -> value.toLong()
+            is Timestamp -> value.toDate().time
+            else -> null
+        }
     }
 
     private enum class PaymentTransactionResult {

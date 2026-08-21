@@ -322,6 +322,37 @@ fun DebtNotFoundScreen(
 }
 
 @Composable
+fun DebtDetailLoadingScreen(
+    onBackClick: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            AppTopBar(
+                title = stringResource(R.string.debt_detail),
+                onBackClick = onBackClick
+            )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(AppDimensions.ScreenPadding),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CircularProgressIndicator()
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.loading_debts),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun DetailSummaryCard(debt: Debt) {
     val progress = remember(debt) { debt.progress() }
 

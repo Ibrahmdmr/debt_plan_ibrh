@@ -10,6 +10,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.debt.plan.ibrh.foreign.name.ui.add.AddDebtScreen
 import com.debt.plan.ibrh.foreign.name.ui.detail.DebtDetailScreen
+import com.debt.plan.ibrh.foreign.name.ui.detail.DebtDetailLoadingScreen
 import com.debt.plan.ibrh.foreign.name.ui.detail.DebtNotFoundScreen
 import com.debt.plan.ibrh.foreign.name.ui.edit.EditDebtScreen
 import com.debt.plan.ibrh.foreign.name.ui.home.HomeScreen
@@ -40,13 +41,13 @@ fun AppNavHost(navController: NavHostController) {
 
             HomeScreen(
                 uiState = uiState.value,
-                onAddDebtClick = { navController.navigate("addDebt") },
+                onAddDebtClick = { navController.navigateSingleTop("addDebt") },
                 onDeleteDebtClick = { debt -> homeViewModel.removeDebt(debt.id) },
                 onDebtClick = { debt ->
-                    navController.navigate("debt/${debt.id}")
+                    navController.navigateSingleTop("debt/${debt.id}")
                 },
                 onEditDebtClick = { debt ->
-                    navController.navigate("editDebt/${debt.id}")
+                    navController.navigateSingleTop("editDebt/${debt.id}")
                 },
                 onAddPaymentClick = { debt, amount ->
                     homeViewModel.addPayment(debt.id, amount)
@@ -65,22 +66,28 @@ fun AppNavHost(navController: NavHostController) {
                 homeViewModel.observePaymentHistory(debtId)
             }.collectAsStateWithLifecycle(initialValue = com.debt.plan.ibrh.foreign.name.ui.home.PaymentHistoryUiState())
 
-            if (debt != null) {
-                DebtDetailScreen(
-                    debt = debt,
-                    paymentHistoryState = paymentHistoryState.value,
-                    isProcessing = uiState.value.isProcessing,
-                    isAddingPayment = uiState.value.addingPaymentDebtId == debt.id,
-                    onBackClick = { navController.popBackStack() },
-                    onEditClick = { navController.navigate("editDebt/${debt.id}") },
-                    onDeleteClick = {
-                        homeViewModel.removeDebt(debt.id)
-                        navController.popBackStack()
-                    },
-                    onAddPaymentClick = { amount -> homeViewModel.addPayment(debt.id, amount) }
-                )
-            } else {
-                DebtNotFoundScreen(onBackClick = { navController.popBackStack() })
+            when {
+                debt != null -> {
+                    DebtDetailScreen(
+                        debt = debt,
+                        paymentHistoryState = paymentHistoryState.value,
+                        isProcessing = uiState.value.isProcessing,
+                        isAddingPayment = uiState.value.addingPaymentDebtId == debt.id,
+                        onBackClick = { navController.popBackStack() },
+                        onEditClick = { navController.navigateSingleTop("editDebt/${debt.id}") },
+                        onDeleteClick = {
+                            homeViewModel.removeDebt(debt.id)
+                            navController.popBackStack()
+                        },
+                        onAddPaymentClick = { amount -> homeViewModel.addPayment(debt.id, amount) }
+                    )
+                }
+                uiState.value.isLoading -> {
+                    DebtDetailLoadingScreen(onBackClick = { navController.popBackStack() })
+                }
+                else -> {
+                    DebtNotFoundScreen(onBackClick = { navController.popBackStack() })
+                }
             }
         }
 
@@ -129,5 +136,11 @@ fun AppNavHost(navController: NavHostController) {
         }
 
 
+    }
+}
+
+private fun NavHostController.navigateSingleTop(route: String) {
+    navigate(route) {
+        launchSingleTop = true
     }
 }
